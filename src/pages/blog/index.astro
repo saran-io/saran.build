@@ -14,10 +14,7 @@ const allTags = [...new Set(posts.flatMap(p => p.data.tags))].sort();
     <div class="page">
 
     <div class="header">
-      <div class="header-top">
-        <h1>Writing</h1>
-        <a href="https://calendly.com/saran-io" target="_blank" rel="noopener noreferrer" class="book-btn">Let's chat</a>
-      </div>
+      <h1>Writing</h1>
       <p>Thoughts on building, AI, design, and the founder journey.</p>
     </div>
 
@@ -52,34 +49,7 @@ const allTags = [...new Set(posts.flatMap(p => p.data.tags))].sort();
 
   .header { margin-bottom: 2rem; }
 
-  .header-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.4rem;
-  }
-
-  h1 { font-size: 1.8rem; margin: 0; }
-
-  .book-btn {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.38rem 0.9rem;
-    background: var(--text);
-    color: #fff;
-    border: none;
-    border-radius: 5px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    transition: opacity 0.15s;
-  }
-
-  .book-btn:hover {
-    opacity: 0.75;
-    color: #fff;
-  }
+  h1 { font-size: 1.8rem; margin-bottom: 0.4rem; }
 
   .header p { font-size: 0.88rem; color: var(--text-muted); }
 
