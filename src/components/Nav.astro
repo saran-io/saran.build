@@ -28,21 +28,23 @@ const current = Astro.url.pathname;
       </div>
     </div>
 
-    <ul>
-      {links.map(({ label, href }) => (
-        <li>
-          <a href={href} class:list={[{ active: current.startsWith(href) }]}>
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="nav-right">
+      <ul>
+        {links.map(({ label, href }) => (
+          <li>
+            <a href={href} class:list={[{ active: current.startsWith(href) }]}>
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
 
-    <div class="nav-actions">
-      <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" class="nav-cta">Let's chat</a>
-      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
+      <div class="nav-actions">
+        <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" class="nav-cta">Let's chat</a>
+        <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </nav>
 </header>
@@ -71,14 +73,26 @@ const current = Astro.url.pathname;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1.5rem;
     height: 52px;
     position: relative;
+    flex-wrap: nowrap;
   }
 
   .left {
     display: flex;
     align-items: center;
     gap: 0.6rem;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    flex-shrink: 0;
+    margin-left: auto;
   }
 
   .logo {
@@ -166,6 +180,10 @@ const current = Astro.url.pathname;
   @media (max-width: 600px) {
     .menu-toggle { display: flex; }
     .social-icons { display: none; }
+
+    .nav-right {
+      gap: 0.75rem;
+    }
 
     ul {
       display: none;
