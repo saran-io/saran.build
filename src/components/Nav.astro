@@ -5,7 +5,6 @@ const links = [
   { label: 'Projects', href: '/projects' },
   { label: 'Blog', href: '/blog' },
   { label: 'About', href: '/about' },
-  { label: "Let's chat", href: CALENDLY_URL, external: true, cta: true },
 ];
 
 const current = Astro.url.pathname;
@@ -30,22 +29,21 @@ const current = Astro.url.pathname;
     </div>
 
     <ul>
-      {links.map(({ label, href, external, cta }) => (
+      {links.map(({ label, href }) => (
         <li>
-          <a
-            href={href}
-            class:list={[{ active: !external && current.startsWith(href), cta }]}
-            {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          >
+          <a href={href} class:list={[{ active: current.startsWith(href) }]}>
             {label}
           </a>
         </li>
       ))}
     </ul>
 
-    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
+    <div class="nav-actions">
+      <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" class="nav-cta">Let's chat</a>
+      <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </nav>
 </header>
 
@@ -121,7 +119,15 @@ const current = Astro.url.pathname;
   }
   ul a:hover, ul a.active { color: var(--text); }
 
-  ul a.cta {
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
     padding: 0.38rem 0.9rem;
     background: var(--text);
     color: #fff;
@@ -129,10 +135,11 @@ const current = Astro.url.pathname;
     border-radius: 5px;
     font-size: 0.78rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: opacity 0.15s;
   }
 
-  ul a.cta:hover {
+  .nav-cta:hover {
     opacity: 0.75;
     color: #fff;
   }
@@ -175,10 +182,5 @@ const current = Astro.url.pathname;
 
     ul.open { display: flex; }
     ul li a { display: block; padding: 0.75rem 1.25rem; font-size: 0.95rem; }
-    ul li a.cta {
-      margin: 0.25rem 1.25rem 0.5rem;
-      padding: 0.65rem 0.85rem;
-      text-align: center;
-    }
   }
 </style>
