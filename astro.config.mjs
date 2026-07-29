@@ -4,6 +4,6 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 
 export default defineConfig({
-  site: 'https://saran-io.github.io',
+  site: 'https://saran.build',
   integrations: [mdx()],
 });
