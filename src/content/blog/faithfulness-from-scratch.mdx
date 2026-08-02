@@ -1,0 +1,258 @@
+---
+title: "I built a faithfulness evaluator for a real RAG problem"
+description: "Build 01 of paper-to-production: what RAGAS, FActScore, and Reliability without Validity actually gave me — plus the repo loop, seed results, and when I would not trust the score yet."
+date: 2026-08-04
+tags: ["rag", "evaluation", "faithfulness", "llm-ops", "paper-to-production"]
+draft: false
+cover: "/blog/paper-to-production/concept-pipeline.png"
+---
+
+<p class="post-reading-hint">About 8 min read · Applied AI engineering · Build 01 of <a href="https://github.com/saran-io/paper-to-production">paper-to-production</a></p>
+
+I'm **Saran**, co-founder of **[Tekvo](https://tekvo.ai)**. This is **Build 01** of an open series: read a paper → implement the useful part → measure whether it holds up under real constraints.
+
+## At a glance
+
+- **Problem:** A listing-style RAG system can answer fluently and still invent prices, amenities, or merge facts across properties.
+- **Question:** Are the claims in the answer supported by the *retrieved* context? (Not “does it sound right,” and not world truth.)
+- **Build:** A from-scratch faithfulness loop — decompose → verify → `|V|/|S|` — plus judge audit (κ / replicates) and domain failure fixtures.
+- **Honesty bar:** Current public numbers are a small heuristic seed run. Larger labelled LLM audit is still pending.
+
+<div class="post-resources" role="complementary" aria-label="Jump links">
+  <p class="post-resources__title">Start here</p>
+  <ul>
+    <li><a href="https://github.com/saran-io/paper-to-production">GitHub repo — saran-io/paper-to-production</a></li>
+    <li><a href="https://github.com/saran-io/paper-to-production/tree/main/builds/01-faithfulness">Build 01 code — builds/01-faithfulness/</a></li>
+    <li><a href="https://github.com/saran-io/paper-to-production/blob/main/decisions/ADR-001.md">ADR-001 — decision record</a></li>
+  </ul>
+</div>
+
+## The actual problem
+
+I did not start this series because I wanted to “implement RAGAS.”
+
+I started because I have a grounded QA problem: a listing-style RAG system can answer fluently, but I still need to know whether the answer is actually supported by the retrieved context.
+
+That is the applied-engineering version of faithfulness:
+
+> not “does the answer sound right?”
+>
+> but “are the claims in the answer supported by what the system retrieved?”
+
+For a property or voice assistant use case, wrong prices, invented amenities, and merged facts across listings are not minor errors. They are system failures.
+
+So the job for Build 01 was:
+
+1. build a faithfulness evaluator for a real domain
+2. make the failure cases explicit
+3. measure the evaluator itself before trusting the metric
+
+## Concept in one picture
+
+![How you check whether an AI answer is actually backed up — an answer enters as one stream, is split into single facts, and everything the retrieved documents do not support is blocked](/blog/paper-to-production/concept-pipeline.png)
+
+*The answer as a pipeline: split into single facts, block whatever the documents don't back, then audit the checker itself.*
+
+## What the papers gave me
+
+### RAGAS: the evaluation loop
+
+RAGAS gave me the shape of the evaluator:
+
+1. decompose the answer into claims
+2. verify each claim against retrieved context
+3. score faithfulness as `supported / total`
+
+That is the useful contribution for an applied engineer: a workable evaluation architecture.
+
+What RAGAS does **not** give you is permission to trust the number automatically.
+
+Faithfulness is about grounding to retrieved context. It is not world truth. If retrieval is wrong, the answer can still look “faithful” to bad context.
+
+### FActScore: claim granularity matters
+
+FActScore’s big lesson is that factuality should be judged at atomic fact level.
+
+That matters immediately in RAG.
+
+If the answer says:
+
+> “Unit 4B is 2BHK and has a gym.”
+
+and only one half is supported, a coarse claim can inflate the score. An atomic split makes the evaluator tell the truth:
+
+- `Unit 4B is 2BHK`
+- `Unit 4B has a gym`
+
+One fact can survive while the other fails.
+
+That is not a cosmetic improvement. It changes whether the metric catches the bug.
+
+### Reliability without Validity: audit the judge
+
+The third paper is the one most people skip, and it is the reason this build matters.
+
+If your evaluator uses an LLM judge, exact agreement is not enough. A judge can look stable and still mislead you.
+
+So the evaluator itself needs validation:
+
+- compare against human labels
+- report Cohen’s κ, not only exact agreement
+- run replicates
+- audit order bias
+
+That is how the metric stops being a dashboard ornament and becomes something closer to a control.
+
+## What I built in the repo
+
+![Faithfulness evaluator — production architecture](/blog/paper-to-production/architecture.png)
+
+In the repo, the three papers became one production-shaped evaluator:
+
+- RAGAS became the `decompose → verify → score` loop
+- FActScore shaped the decomposition discipline
+- Reliability without Validity became an MVVP-lite audit path
+
+Core modules (all on GitHub):
+
+| Module | Role |
+|---|---|
+| [`pipeline.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/pipeline.py) | End-to-end evaluate + costmeter |
+| [`decompose.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/decompose.py) | Atomic claims |
+| [`verify.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/verify.py) | Support vs context |
+| [`score.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/score.py) | `\|V\| / \|S\|` |
+| [`mvvp.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/mvvp.py) | Judge audit |
+| [`cli.py`](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/src/faithfulness/cli.py) | `faithfulness` CLI |
+
+### The score (the whole formula)
+
+```python
+def compute_faithfulness(verdicts: list[ClaimVerdict]) -> float | None:
+    """Return supported/total, or None when there are no claims."""
+    if not verdicts:
+        return None
+    supported = sum(1 for v in verdicts if v.supported)
+    return supported / len(verdicts)
+```
+
+### Run it locally
+
+```bash
+git clone https://github.com/saran-io/paper-to-production.git
+cd paper-to-production
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+faithfulness fixtures --mode heuristic
+faithfulness audit --mode heuristic --max-examples 8
+```
+
+LLM mode needs `OPENAI_API_KEY` and `pip install -e ".[llm]"`.
+
+The evaluator is domain-shaped around listing answers, not generic benchmarks. Failure buckets include: fully supported · partially supported · contradictory · correct but unsupported · poor retrieval · wrong price or feature · facts merged across two properties · empty retrieval.
+
+## How I used the papers in a real project
+
+| Paper | What I took | How I used it |
+|---|---|---|
+| RAGAS | evaluator loop | built claim-level faithfulness scoring |
+| FActScore | atomic fact discipline | split listing answers into smaller claims |
+| Reliability without Validity | judge validation protocol | added κ, replicates, and order audit |
+
+Applied AI engineering is not:
+
+> “I read three papers and built a clone.”
+
+It is:
+
+> “I extracted the useful parts from three papers, adapted them to a real problem, and built a measurement loop I can actually use.”
+
+## Current results from the repo
+
+The current committed results are from the heuristic seed run on **Thursday, July 30, 2026**.
+
+| Metric | Current value |
+|---|---|
+| Cases | 8 seed fixtures |
+| Agreement pairs | 14 claim labels |
+| Raw agreement | 1.0 |
+| Cohen’s κ | 1.0 |
+| Cost / eval | $0.0 in heuristic mode |
+| p50 latency | 0.011 ms |
+| p95 latency | 0.111 ms |
+
+Case behavior from the same run:
+
+- fully supported answer scored `1.0`
+- wrong-price hallucination scored `0.0`
+- partially supported answer scored `0.5`
+- merged-two-properties case scored `0.333`
+- contradictory answer scored `0.0`
+- empty retrieval scored `0.0`
+
+MVVP-lite audit on that seed set: replicate stability `1.0`, mean order disagreement `0.0`, paradox flag `false`.
+
+These are good signs for the harness. They are **not** yet the public claim I would stop at.
+
+Still pending:
+
+- a larger labelled set
+- LLM-mode evaluation
+- better judge-vs-human validation at scale
+- a more realistic cost profile than heuristic mode
+
+## What this build already proves
+
+1. the evaluator shape works on real listing-style failures
+2. the system catches unsupported prices and features
+3. the repo has regression fixtures, instrumentation, and an audit command
+4. the paper ideas have already been turned into reusable repo artifacts
+
+> I did not just read the papers. I turned them into a working evaluator for a real RAG problem.
+
+## When I would not use this
+
+I would not use this evaluator as a serious production control yet if:
+
+- I only had a tiny seed set and no broader human-labelled audit
+- retrieval quality was the main bottleneck and faithfulness was hiding it
+- I could not afford the real LLM evaluation path
+- I wanted one neat percentage more than I wanted a trustworthy measurement system
+
+And more broadly: I would not use paper implementations as a signaling trick. If the paper does not change a real engineering decision, it should stay a note, not become a build.
+
+## Decision record
+
+See [ADR-001](https://github.com/saran-io/paper-to-production/blob/main/decisions/ADR-001.md) in the repo.
+
+**Next in the series:** Build 02 — endpointing and turn-taking latency.
+
+<div class="post-sources">
+  <p class="post-sources__title">Papers</p>
+  <ol>
+    <li>Es et al. — <em>RAGAS: Automated Evaluation of Retrieval Augmented Generation</em>. <a href="https://arxiv.org/abs/2309.15217" target="_blank" rel="noopener noreferrer">arXiv:2309.15217</a></li>
+    <li>Min et al. — <em>FActScore: Fine-grained Atomic Evaluation of Factual Precision</em>. <a href="https://arxiv.org/abs/2305.14251" target="_blank" rel="noopener noreferrer">arXiv:2305.14251</a></li>
+    <li><em>Reliability without Validity</em> (judge audit / MVVP). <a href="https://arxiv.org/abs/2606.19544" target="_blank" rel="noopener noreferrer">arXiv:2606.19544</a></li>
+  </ol>
+</div>
+
+<div class="post-resources" role="complementary" aria-label="Resources">
+  <p class="post-resources__title">Resources</p>
+  <ul>
+    <li><a href="https://github.com/saran-io/paper-to-production">paper-to-production</a> — series monorepo</li>
+    <li><a href="https://github.com/saran-io/paper-to-production/tree/main/builds/01-faithfulness">Build 01 source + tests</a></li>
+    <li><a href="https://github.com/saran-io/paper-to-production/blob/main/decisions/ADR-001.md">ADR-001</a></li>
+    <li><a href="https://github.com/saran-io/paper-to-production/blob/main/content/SCHEDULE.md">Publish schedule</a> — ten builds through Dec 2026</li>
+  </ul>
+</div>
+
+<div class="post-connect">
+  <p class="post-connect__title">Connect</p>
+  <p>If you are shipping RAG or voice agents and care about metrics that survive contact with reality — say hi. <strong>Saran</strong> — builds and notes on X and LinkedIn.</p>
+  <ul class="post-connect__links">
+    <li><a href="https://x.com/saran_io" target="_blank" rel="noopener noreferrer">X — @saran_io</a></li>
+    <li><a href="https://www.linkedin.com/in/saran-io/" target="_blank" rel="noopener noreferrer">LinkedIn — /in/saran-io</a></li>
+    <li><a href="https://github.com/saran-io/paper-to-production" target="_blank" rel="noopener noreferrer">GitHub — paper-to-production</a></li>
+    <li><a href="https://tekvo.ai" target="_blank" rel="noopener noreferrer">Tekvo</a></li>
+  </ul>
+</div>
