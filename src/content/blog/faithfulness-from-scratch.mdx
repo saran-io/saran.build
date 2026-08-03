@@ -1,6 +1,6 @@
 ---
 title: "I built a faithfulness evaluator for a real RAG problem"
-description: "Build 01 of paper-to-production: what RAGAS, FActScore, and Reliability without Validity actually gave me — plus the repo loop, seed results, and when I would not trust the score yet."
+description: "Build 01 of paper-to-production: RAGAS + FActScore + MVVP as a working faithfulness evaluator — 102 labelled cases, LLM κ, cost/latency, and when I would not treat the score as a gate."
 date: 2026-08-04
 tags: ["rag", "evaluation", "faithfulness", "llm-ops", "paper-to-production"]
 draft: false
@@ -16,7 +16,7 @@ I'm **Saran**, co-founder of **[Tekvo](https://tekvo.ai)**. This is **Build 01**
 - **Problem:** A listing-style RAG system can answer fluently and still invent prices, amenities, or merge facts across properties.
 - **Question:** Are the claims in the answer supported by the *retrieved* context? (Not “does it sound right,” and not world truth.)
 - **Build:** A from-scratch faithfulness loop — decompose → verify → `|V|/|S|` — plus judge audit (κ / replicates) and domain failure fixtures.
-- **Honesty bar:** Current public numbers are a small heuristic seed run. Larger labelled LLM audit is still pending.
+- **Measured:** 102 labelled cases / 193 claim labels · heuristic κ **0.733** · LLM judge κ **1.000** · ~**$0.00013**/eval · p50 ~**978 ms** (`gpt-4o-mini`).
 
 <div class="post-resources" role="complementary" aria-label="Jump links">
   <p class="post-resources__title">Start here</p>
@@ -167,57 +167,61 @@ It is:
 
 > “I extracted the useful parts from three papers, adapted them to a real problem, and built a measurement loop I can actually use.”
 
-## Current results from the repo
+## Results from the full labelled run
 
-The current committed results are from the heuristic seed run on **Thursday, July 30, 2026**.
+The publish numbers are from the **102-case labelled set** (193 claim-level human labels) across the listing failure buckets — not the 8-case CI seed. Run date: **2026-08-03**. Details in the [results README](https://github.com/saran-io/paper-to-production/blob/main/builds/01-faithfulness/results/README.md).
 
-| Metric | Current value |
+### Heuristic vs LLM judge (claim-level vs human)
+
+| Mode | Cohen’s κ | Raw agreement | Cost / eval | p50 | p95 |
+|---|---:|---:|---:|---:|---:|
+| heuristic | 0.733 | 0.865 | $0 | ~0.02 ms | ~0.02 ms |
+| `llm_judge` (fixed human claims + LLM verify) | **1.000** | 1.000 | **~$0.000078** | **906 ms** | **1314 ms** |
+| full `llm` (decompose + verify) | **1.000** | 1.000 | **~$0.000134** | **978 ms** | **1459 ms** |
+
+Model: `gpt-4o-mini`.
+
+The gap between heuristic κ (**0.733**) and LLM κ (**1.000**) is the point: lexical overlap is a CI harness, not the production judge.
+
+### MVVP-lite audit on the LLM judge (full set, 3 replicates)
+
+| Check | Value |
 |---|---|
-| Cases | 8 seed fixtures |
-| Agreement pairs | 14 claim labels |
-| Raw agreement | 1.0 |
-| Cohen’s κ | 1.0 |
-| Cost / eval | $0.0 in heuristic mode |
-| p50 latency | 0.011 ms |
-| p95 latency | 0.111 ms |
+| Cohen’s κ | 1.000 |
+| Replicate stability | 1.000 |
+| Mean order disagreement | 0.000 |
+| Paradox flag | false |
+| Full audit cost (102 × 3 + order checks) | ~$0.040 |
 
-Case behavior from the same run:
+### Regression behavior (full LLM pipeline)
 
-- fully supported answer scored `1.0`
-- wrong-price hallucination scored `0.0`
-- partially supported answer scored `0.5`
-- merged-two-properties case scored `0.333`
-- contradictory answer scored `0.0`
-- empty retrieval scored `0.0`
+- wrong-price / feature hallucinations: **none** scored fully faithful
+- partially supported answers: score **0.5** (atomic split working)
+- empty retrieval / contradictory: score **0.0**
 
-MVVP-lite audit on that seed set: replicate stability `1.0`, mean order disagreement `0.0`, paradox flag `false`.
+### How to read κ = 1.0
 
-These are good signs for the harness. They are **not** yet the public claim I would stop at.
+On this listing-authored labelled set, the LLM verifier matches human support labels exactly. That is a strong domain result for clear price / amenity / support questions.
 
-Still pending:
+It is **not** the same as multi-annotator agreement on messy open-world answers. The third paper’s job here is completed for this corpus — κ, replicates, order audit, paradox check — and the honest production question becomes: keep the set hard enough that a perfect κ still means something.
 
-- a larger labelled set
-- LLM-mode evaluation
-- better judge-vs-human validation at scale
-- a more realistic cost profile than heuristic mode
-
-## What this build already proves
+## What this build proves
 
 1. the evaluator shape works on real listing-style failures
-2. the system catches unsupported prices and features
-3. the repo has regression fixtures, instrumentation, and an audit command
-4. the paper ideas have already been turned into reusable repo artifacts
+2. LLM mode catches unsupported prices and features; heuristic mode is weaker (κ 0.733)
+3. the repo has regression fixtures, cost/latency instrumentation, and an MVVP audit command
+4. the three papers are now runnable artifacts — not a reading list
 
-> I did not just read the papers. I turned them into a working evaluator for a real RAG problem.
+> I did not just read the papers. I turned them into a working evaluator for a real RAG problem, measured it on 102 labelled cases, and audited the judge.
 
 ## When I would not use this
 
-I would not use this evaluator as a serious production control yet if:
+I would not treat this score as a hard production gate if:
 
-- I only had a tiny seed set and no broader human-labelled audit
-- retrieval quality was the main bottleneck and faithfulness was hiding it
-- I could not afford the real LLM evaluation path
-- I wanted one neat percentage more than I wanted a trustworthy measurement system
+- the labelled set was still only the CI seed (8 cases) — that bar is cleared here at 102
+- retrieval quality was the main bottleneck and “faithful to bad context” would green-light wrong answers
+- I could not afford ~$0.00013 / eval and ~1s p50 for the LLM path (use heuristic only for CI regressions)
+- I confused κ = 1.0 on a clean listing corpus with multi-annotator validity on messy real traffic
 
 And more broadly: I would not use paper implementations as a signaling trick. If the paper does not change a real engineering decision, it should stay a note, not become a build.
 
