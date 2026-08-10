@@ -21,7 +21,7 @@ const allProjects = (await getCollection('projects'))
     <!-- Hero -->
     <section class="hero">
       <h1>Engineer. Builder. <em>Occasional writer.</em></h1>
-      <p class="sub">Working at the intersection of AI, product, and software. Currently building at Tekvo and Milao.</p>
+      <p class="sub">Working at the intersection of AI, product, and software. Building at Tekvo and Milao — and shipping <a href="/projects/ugraph">ugraph</a>, an open-source knowledge CLI.</p>
       <div class="cta">
         <a href="/blog" class="btn-primary">Read the blog</a>
         <a href="/projects" class="btn-ghost">See my work</a>
@@ -63,6 +63,8 @@ const allProjects = (await getCollection('projects'))
               description={p.data.description}
               tags={p.data.tags}
               status={p.data.status}
+              kind={p.data.kind}
+              openSource={p.data.openSource}
               url={p.data.url}
               github={p.data.github}
               image={p.data.image}
@@ -117,10 +119,16 @@ const allProjects = (await getCollection('projects'))
   .sub {
     font-size: 0.85rem;
     color: var(--text-muted);
-    max-width: 420px;
+    max-width: 520px;
     margin-bottom: 1.1rem;
     line-height: 1.65;
   }
+
+  .sub a {
+    color: var(--text);
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .sub a:hover { border-color: var(--text); }
 
   .cta { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 

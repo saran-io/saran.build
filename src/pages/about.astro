@@ -48,7 +48,24 @@ const experience = [
 
     <section class="intro">
       <h1>About</h1>
-      <p>I'm Saran — an engineer and builder with 15+ years across AI, product, and software. I work at the intersection of ML systems, product thinking, and scalable engineering. Currently building at <a href="https://milao.ai" target="_blank">Milao</a> and Tekvo. This site is where I write, share what I'm building, and think out loud.</p>
+      <p>I'm Saran — an engineer and builder with 15+ years across AI, product, and software. I work at the intersection of ML systems, product thinking, and scalable engineering. Currently building at <a href="https://milao.ai" target="_blank" rel="noopener">Milao</a> and Tekvo. This site is where I write, share what I'm building, and think out loud.</p>
+    </section>
+
+    <section class="building">
+      <span class="label">Building</span>
+      <a href="/projects/ugraph" class="building-card">
+        <div class="building-top">
+          <span class="cli-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+          </span>
+          <span class="building-title">ugraph</span>
+          <span class="oss">Open source</span>
+        </div>
+        <p>Local-first CLI that turns YouTube and clipboard text into a citation-backed Markdown knowledge base — for Obsidian and agents, not another opaque RAG box.</p>
+      </a>
     </section>
 
     <section class="experience">
@@ -97,6 +114,57 @@ const experience = [
 
   .intro a { color: var(--text); border-bottom: 1px solid var(--border-strong); }
   .intro a:hover { border-color: var(--text); }
+
+  /* Building */
+  .building { margin-bottom: 2.5rem; }
+
+  .building-card {
+    display: block;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: border-color 0.15s;
+    color: inherit;
+  }
+
+  .building-card:hover { border-color: var(--border-strong); color: inherit; }
+
+  .building-top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .cli-icon {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .building-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .oss {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #2d6a4f;
+    border: 1px solid #c6ead8;
+    background: #f0faf5;
+    border-radius: 999px;
+    padding: 0.12em 0.5em;
+  }
+
+  .building-card p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+    max-width: 52ch;
+  }
 
   /* Experience */
   .label {

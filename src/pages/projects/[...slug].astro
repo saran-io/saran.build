@@ -19,9 +19,13 @@ const { Content } = await render(project);
   description={project.data.description}
   tags={project.data.tags}
   status={project.data.status}
+  kind={project.data.kind}
+  openSource={project.data.openSource}
   url={project.data.url}
   github={project.data.github}
+  install={project.data.install}
   image={project.data.image}
+  slug={project.id}
 >
   <Content />
 </ProjectPage>
