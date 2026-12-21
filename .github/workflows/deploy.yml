@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '30 0 * * *' # daily 6:00 AM IST: publishes posts whose date has arrived
   workflow_dispatch:
 
 permissions:
