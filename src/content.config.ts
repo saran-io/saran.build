@@ -10,6 +10,8 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
     cover: z.string().optional(),
+    /** Open Graph / Twitter share image. Falls back to cover when omitted. */
+    ogImage: z.string().optional(),
   }),
 });
 
