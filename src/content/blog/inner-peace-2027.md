@@ -4,7 +4,7 @@ description: "Be ready for change. Then nothing will scare you any more. A first
 date: 2027-01-01
 tags: ["inner-peace", "reflection", "ai", "founder"]
 draft: false
-cover: "/blog/inner-peace-2027/cover.jpg"
+cover: "/blog/inner-peace-2027/cover-og.jpg"
 ogImage: "/blog/inner-peace-2027/cover-og.jpg"
 ---
 
