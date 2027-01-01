@@ -14,6 +14,11 @@ interface Props {
 const { title, description = 'Personal site — blog & projects', image, articlePublishedTime } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const isArticle = Boolean(articlePublishedTime);
+const socialImage = image
+  ? (image.startsWith('http://') || image.startsWith('https://')
+      ? image
+      : new URL(image, Astro.site).href)
+  : undefined;
 ---
 
 <!doctype html>
@@ -35,13 +40,13 @@ const isArticle = Boolean(articlePublishedTime);
     {articlePublishedTime && (
       <meta property="article:published_time" content={articlePublishedTime} />
     )}
-    {image && <meta property="og:image" content={image} />}
+    {socialImage && <meta property="og:image" content={socialImage} />}
 
     <!-- Twitter -->
-    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    {image && <meta name="twitter:image" content={image} />}
+    {socialImage && <meta name="twitter:image" content={socialImage} />}
 
     <!-- Privacy-friendly analytics by Plausible -->
     <script async src="https://plausible.io/js/pa-ibqkTCzVfARTRMMQD2Tiw.js"></script>

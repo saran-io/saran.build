@@ -14,10 +14,11 @@ interface Props {
   date: Date;
   tags: string[];
   cover?: string;
+  ogImage?: string;
   headings?: MarkdownHeading[];
 }
 
-const { title, description, date, tags, cover, headings = [] } = Astro.props;
+const { title, description, date, tags, cover, ogImage, headings = [] } = Astro.props;
 
 const formattedDate = new Intl.DateTimeFormat('en-US', {
   year: 'numeric', month: 'long', day: 'numeric',
@@ -25,12 +26,13 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
 const showToc = tocHeadings.length >= 2;
+const socialImage = ogImage ?? cover;
 ---
 
 <Base
   title={title}
   description={description}
-  image={cover}
+  image={socialImage}
   articlePublishedTime={date.toISOString()}
 >
   <div class="container">
@@ -50,6 +52,9 @@ const showToc = tocHeadings.length >= 2;
           </div>
           <h1>{title}</h1>
           <p class="lead">{description}</p>
+          {cover && (
+            <img class="post-cover" src={cover} alt="" />
+          )}
         </header>
 
         <!-- Body -->
@@ -135,6 +140,16 @@ const showToc = tocHeadings.length >= 2;
     border-left: 3px solid var(--border-strong);
     padding-left: 1rem;
     margin: 0;
+  }
+
+  .post-cover {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 1.75rem 0 0;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
   }
 
   /* Prose overrides for blog reading */
